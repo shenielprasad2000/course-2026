@@ -1,0 +1,30 @@
+/** Resource names, identical to the REST paths and to the ERD tables (kebab-case). */
+export const ENTITY_NAMES = [
+  'roles',
+  'users',
+  'user-warehouses',
+  'warehouses',
+  'storage-zones',
+  'locations',
+  'categories',
+  'items',
+  'item-barcodes',
+  'stock-levels',
+  'item-thresholds',
+  'suppliers',
+  'customers',
+  'vehicles',
+  'inbound-shipments',
+  'inbound-shipment-lines',
+  'outbound-orders',
+  'outbound-order-lines',
+  'stock-reservations',
+  'stock-movements',
+  'stock-counts',
+  'stock-count-lines',
+  'stock-alerts',
+  'notifications',
+  'scan-events',
+] as const;
+
+export type EntityName = (typeof ENTITY_NAMES)[number];

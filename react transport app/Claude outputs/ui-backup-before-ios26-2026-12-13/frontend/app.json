@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "AXS Inventory",
+    "slug": "axs-inventory",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-camera",
+        { "cameraPermission": "AXS Inventory uses the camera to scan barcodes and QR codes.", "recordAudioAndroid": false }
+      ]
+    ],
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.axs.inventory" },
+    "android": {
+      "package": "com.axs.inventory",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": { "favicon": "./assets/favicon.png" }
+  }
+}

@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AXS Inventory Preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://aiuxplayground.com/kits/ios-26/v1/ios.css">
+<style>
+/* Layout: the phone on the left, a narrow column on the right with role switch, things to try and notes.
+   Below 880px it stacks. Everything inside the phone is a component of the iOS 26 kit (ios.css, hosted).
+   This stylesheet only holds the demo page, layout glue around the kit, and three pieces the kit does not have. */
+:root {
+  color-scheme: light;
+  --bg: #EEF1F6;
+  --surface: #FFFFFF;
+  --ink: #131A26;
+  --ink-2: #546075;
+  --line: #D4DAE5;
+  --accent: #0062D1;
+  --accent-wash: #E4EEFB;
+  --bezel: #0E131B;
+  --bezel-ring: rgba(255, 255, 255, 0.1);
+  --dot-on: #1B8A52;
+  --dot-off: #8D97A8;
+  --shadow: 0 1px 2px rgba(20, 27, 39, 0.06), 0 22px 44px -14px rgba(20, 27, 39, 0.34);
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --screen-h: clamp(600px, calc(100vh - 32px), 874px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D121A; --surface: #151C27; --ink: #E7ECF4; --ink-2: #9EAABD; --line: #283243;
+    --accent: #5CA8FF; --accent-wash: #11263F; --bezel: #04070C; --bezel-ring: rgba(255, 255, 255, 0.14);
+    --dot-on: #4CC38A; --dot-off: #66718A;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 22px 44px -14px rgba(0, 0, 0, 0.75);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D121A; --surface: #151C27; --ink: #E7ECF4; --ink-2: #9EAABD; --line: #283243;
+  --accent: #5CA8FF; --accent-wash: #11263F; --bezel: #04070C; --bezel-ring: rgba(255, 255, 255, 0.14);
+  --dot-on: #4CC38A; --dot-off: #66718A;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 22px 44px -14px rgba(0, 0, 0, 0.75);
+  color-scheme: dark;
+}
+
+/* ---------- demo page (unchanged, scoped so it never reaches into the phone) ---------- */
+:where(.page, .page *):not(:where(.ios-surface, .ios-surface *)) { box-sizing: border-box; }
+[hidden]:not([hidden="until-found" i]) { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.55 var(--font-sans); -webkit-font-smoothing: antialiased; }
+.role, .ghost { font: inherit; color: inherit; }
+
+.page {
+  max-width: 1010px; margin: 0 auto; padding-block: 20px 32px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "intro" "roles" "device" "tries" "about";
+}
+.intro { grid-area: intro; } .roles-panel { grid-area: roles; } .device-wrap { grid-area: device; } .tries-panel { grid-area: tries; } .about-panel { grid-area: about; }
+.eyebrow { margin: 0 0 6px; font: 500 11px/1.3 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+.intro h1 { margin: 0; font-size: 28px; line-height: 1.15; font-weight: 600; letter-spacing: -.012em; text-wrap: balance; }
+.lede { margin: 10px 0 0; max-width: 46ch; font-size: 15px; line-height: 1.55; color: var(--ink-2); }
+h2.panel-h { margin: 0 0 10px; font: 600 11.5px/1.3 var(--font-sans); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); }
+.tries-panel, .about-panel { border-top: 1px solid var(--line); padding-top: 18px; min-width: 0; }
+
+.roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.role { display: grid; gap: 2px; align-content: start; min-width: 0; padding: 10px 12px 11px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; cursor: pointer; transition: border-color .12s, background-color .12s; }
+.role:hover { border-color: var(--ink-2); }
+.role[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-wash); box-shadow: inset 0 0 0 1px var(--accent); }
+.role-name { font-weight: 600; }
+.role-mail { font: 500 11.5px/1.35 var(--font-mono); color: var(--ink-2); overflow-wrap: anywhere; }
+.role-blurb { margin-top: 4px; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.ghost { padding: 8px 13px; font: 500 13px/1.2 var(--font-sans); background: transparent; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.ghost:hover { background: var(--surface); border-color: var(--ink-2); }
+.status { display: flex; gap: 8px; align-items: baseline; margin: 12px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+.dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--dot-off); transform: translateY(-1px); }
+.dot[data-on="true"] { background: var(--dot-on); }
+.roles-panel :where(button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.device-wrap { justify-self: center; width: 100%; max-width: 422px; }
+.device { padding: 10px; border-radius: 52px; background: var(--bezel); box-shadow: var(--shadow), inset 0 0 0 1px var(--bezel-ring); }
+
+.tries { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.tries li { display: grid; grid-template-columns: 5.4rem minmax(0, 1fr); gap: 4px 12px; align-items: baseline; }
+.who { font: 500 11px/1.4 var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
+.tries strong { font-weight: 600; } .tries p { margin: 0; } .tries .how { color: var(--ink-2); }
+.about-panel p { margin: 0 0 10px; max-width: 58ch; color: var(--ink-2); } .about-panel p:last-child { margin-bottom: 0; }
+
+@media (min-width: 880px) {
+  :root { --screen-h: clamp(600px, calc(100vh - 76px), 874px); }
+  .page { padding-block: 28px 40px; grid-template-columns: auto minmax(0, 460px); grid-template-areas: "device intro" "device roles" "device tries" "device about"; grid-template-rows: auto auto auto 1fr; column-gap: 56px; row-gap: 22px; justify-content: center; align-items: start; }
+  .device-wrap { grid-row: 1 / span 4; position: sticky; top: 28px; width: 422px; }
+}
+@media (max-width: 520px) { .device { padding: 6px; border-radius: 40px; } .tries li { grid-template-columns: minmax(0, 1fr); } .intro h1 { font-size: 25px; } }
+@media (max-width: 360px) { .roles { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- phone: layout glue around the kit ---------- */
+/* Page typography must not leak into the kit. :where() keeps this weaker than anything ios.css sets. */
+:where(#ios) { font-size: 16px; line-height: normal; letter-spacing: normal; font-weight: 400; text-align: left; }
+#ios { height: var(--screen-h); border-radius: 42px; display: flex; flex-direction: column; padding-top: 62px; }
+@media (max-width: 520px) { #ios { border-radius: 34px; } }
+#ios > .ios-navbar { flex: none; }
+.axs-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 0 120px; scrollbar-width: none; }
+.axs-scroll::-webkit-scrollbar { display: none; }
+.axs-col { display: flex; flex-direction: column; gap: 16px; }
+.axs-col > * { flex: none; }
+#ios > .ios-tabbar { position: absolute; left: 0; right: 0; bottom: 0; }
+.pad { padding: 0 16px; }
+.stack { display: grid; gap: 10px; }
+
+/* Two-line rows: the kit has data-tall but no subtitle part. */
+.axs-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 8px 0; }
+.axs-main .ios-row__title { white-space: normal; overflow-wrap: anywhere; }
+.axs-sub { font-size: 14px; line-height: 1.3; color: var(--ios-secondary-label, rgba(60, 60, 67, .6)); overflow-wrap: anywhere; }
+/* The model decides validity, so an error the app renders is always shown. */
+.ios-field-error[role="alert"] { display: block; }
+.ios-list__section > .ios-field-error { margin: 6px 16px 0; }
+
+/* ---------- no kit equivalent: status pill, simulated camera, severity stripe, app mark ---------- */
+.pill { display: inline-block; flex: none; align-self: center; box-sizing: border-box; padding: 2px 9px; border-radius: 10px; font-size: 13px; line-height: 1.35; font-weight: 600; white-space: nowrap; background: var(--ios-fill, rgba(120, 120, 128, .2)); color: var(--ios-label, inherit); }
+.pill.blue { background: color-mix(in srgb, var(--ios-blue, #08f) 15%, transparent); color: color-mix(in srgb, var(--ios-blue, #08f) 78%, var(--ios-label, #000)); }
+.pill.green { background: color-mix(in srgb, var(--ios-green, #34c759) 18%, transparent); color: color-mix(in srgb, var(--ios-green, #34c759) 62%, var(--ios-label, #000)); }
+.pill.orange { background: color-mix(in srgb, var(--ios-orange, #ff8d28) 18%, transparent); color: color-mix(in srgb, var(--ios-orange, #ff8d28) 62%, var(--ios-label, #000)); }
+.pill.red { background: color-mix(in srgb, var(--ios-red, #ff383c) 15%, transparent); color: color-mix(in srgb, var(--ios-red, #ff383c) 74%, var(--ios-label, #000)); }
+.axs-main > .pill { align-self: flex-start; margin-bottom: 2px; }
+
+.camera { position: relative; box-sizing: border-box; height: 200px; margin: 0 16px; border-radius: 26px; background: #0C0C0E; display: grid; place-items: center; overflow: hidden; }
+.camera::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgba(255,255,255,.04) 0 1px, transparent 1px 24px); }
+.reticle { position: relative; box-sizing: border-box; width: 170px; height: 110px; border: 2px solid rgba(255,255,255,.9); border-radius: 18px; }
+.camera .hint { position: absolute; bottom: 12px; font-size: 13px; color: rgba(255,255,255,.75); }
+
+.alert-card { position: relative; overflow: hidden; }
+.alert-card::before { content: ""; position: absolute; z-index: 1; inset: 0 auto 0 0; width: 6px; background: var(--sev, var(--ios-gray, #8e8e93)); }
+
+.brand { display: grid; justify-items: center; gap: 10px; padding: 28px 24px 4px; text-align: center; }
+.brand .mark { width: 78px; height: 78px; border-radius: 22px; background: linear-gradient(160deg, #3D8BFF, #0A4FC4); display: grid; place-items: center; color: #fff; box-shadow: 0 8px 20px rgba(10, 79, 196, .35); }
+.brand h2 { margin: 0; font-size: 28px; font-weight: 700; }
+.brand p { margin: 0; font-size: 15px; color: var(--ios-secondary-label, rgba(60, 60, 67, .6)); }
+</style>
+</head>
+<body>
+
+<main class="page">
+  <header class="intro">
+    <p class="eyebrow">AXS Transportation Logistics</p>
+    <h1>AXS Inventory Preview</h1>
+    <p class="lede">The mobile app in an iOS 26 style, running on sample data. Sign in as any of the four roles and tap through it. Changes stay in this page and disappear when you reload.</p>
+  </header>
+
+  <section class="roles-panel" aria-labelledby="roles-h">
+    <h2 class="panel-h" id="roles-h">Sign in as</h2>
+    <div class="roles" role="group" aria-label="Sign in as">
+      <button type="button" class="role" data-role="admin" aria-pressed="false"><span class="role-name">Admin</span><span class="role-mail">admin@axs.demo</span><span class="role-blurb">Everything, including users and roles.</span></button>
+      <button type="button" class="role" data-role="supervisor" aria-pressed="false"><span class="role-name">Supervisor</span><span class="role-mail">supervisor@axs.demo</span><span class="role-blurb">Items, orders, shipments, counts and alerts.</span></button>
+      <button type="button" class="role" data-role="staff" aria-pressed="false"><span class="role-name">Warehouse staff</span><span class="role-mail">staff@axs.demo</span><span class="role-blurb">Records movements, counts and inbound receipts.</span></button>
+      <button type="button" class="role" data-role="driver" aria-pressed="false"><span class="role-name">Driver</span><span class="role-mail">driver@axs.demo</span><span class="role-blurb">Updates orders and records movements.</span></button>
+    </div>
+    <div class="actions">
+      <button type="button" class="ghost" id="show-login">Show sign-in screen</button>
+      <button type="button" class="ghost" id="reset">Reset sample data</button>
+    </div>
+    <p class="status" aria-live="polite"><span class="dot" id="dot" data-on="true"></span><span id="status">Signed in as Supervisor.</span></p>
+  </section>
+
+  <div class="device-wrap"><div class="device"><div class="ios-surface" id="ios" data-bg="grouped" aria-label="AXS Inventory app preview"></div></div></div>
+
+  <section class="tries-panel" aria-labelledby="tries-h">
+    <h2 class="panel-h" id="tries-h">Things to try</h2>
+    <ul class="tries">
+      <li><span class="who">Any role</span><p><strong>Scan a barcode.</strong> <span class="how">Open the Scan tab and tap Brakes. The app looks up the code and lists that item's stock by warehouse.</span></p></li>
+      <li><span class="who">Supervisor</span><p><strong>Start picking an order that cannot be filled.</strong> <span class="how">More, Outbound orders, SO-24094, Edit, choose Picking, Save. It needs 30 brake pad sets and the Rotterdam warehouse has 26 free, so the app refuses and says why.</span></p></li>
+      <li><span class="who">Supervisor</span><p><strong>Start picking one that can be filled.</strong> <span class="how">Do the same on SO-24095. It saves, and the order shows the quantities now held for it. Stock reflects them as reserved.</span></p></li>
+      <li><span class="who">Any role</span><p><strong>Record a movement.</strong> <span class="how">Tap the plus on the Stock tab, receive 5 brake pad sets and save. The on-hand figure rises.</span></p></li>
+      <li><span class="who">Admin</span><p><strong>Compare what each role gets.</strong> <span class="how">Under More, Administration, Users has an add button for Admin only. Supervisor and Warehouse staff can read the list, and Driver does not see the section.</span></p></li>
+    </ul>
+  </section>
+
+  <section class="about-panel" aria-labelledby="about-h">
+    <h2 class="panel-h" id="about-h">About this preview</h2>
+    <p>The interface is built with the iOS 26 HTML/CSS component kit from aiuxplayground.com. The status bar, navigation bar, tab bar, lists, buttons, fields, sheets and alerts are kit components, styled by the kit's hosted stylesheet, so the page needs an internet connection. Status pills, the simulated camera and the severity stripe on alert cards have no kit component and use a few custom styles. The kit uses Apple's system font; on Windows or Android the text falls back to Helvetica or Arial.</p>
+    <p>The data is a small sample: 2 warehouses, 8 items, 5 outbound orders and a few open alerts. The camera is simulated, so tap a sample code to scan it. Reset sample data restores the original state.</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var root = document.getElementById('ios');
+  var ROLES = {
+    admin: { label: 'Admin', name: 'Sanne', mail: 'admin@axs.demo' },
+    supervisor: { label: 'Supervisor', name: 'Pieter', mail: 'supervisor@axs.demo' },
+    staff: { label: 'Warehouse staff', name: 'Noor', mail: 'staff@axs.demo' },
+    driver: { label: 'Driver', name: 'Lars', mail: 'driver@axs.demo' }
+  };
+  var WH = { RTM: 'Rotterdam (RTM-DC)', UTR: 'Utrecht (UTR-XD)' };
+
+  function seed() {
+    return {
+      items: [
+        { sku: 'BRK-001', name: 'Brake pad set, front axle', st: { RTM: [36, 10], UTR: [12, 0] }, min: 20 },
+        { sku: 'FLT-310', name: 'Oil filter, heavy duty', st: { RTM: [40, 6], UTR: [0, 0] }, min: 20 },
+        { sku: 'OIL-1540', name: 'Engine oil 15W-40, 20 L', st: { RTM: [18, 4], UTR: [10, 2] }, min: 12 },
+        { sku: 'BAT-SC', name: 'Scanner battery pack', st: { RTM: [5, 0], UTR: [0, 0] }, min: 10 },
+        { sku: 'WRP-500', name: 'Pallet wrap, 500 mm', st: { RTM: [14, 0], UTR: [30, 0] }, min: 20 },
+        { sku: 'GLV-09', name: 'Work gloves, size 9', st: { RTM: [80, 0], UTR: [0, 0] }, min: 30 },
+        { sku: 'PAL-EUR', name: 'Euro pallet', st: { RTM: [120, 0], UTR: [60, 0] }, min: 40 },
+        { sku: 'VST-L', name: 'Hi-vis vest, size L', st: { RTM: [48, 0], UTR: [22, 0] }, min: 20 }
+      ],
+      orders: [
+        { no: 'SO-24094', status: 'pending', wh: 'RTM', cust: 'Van Dijk Transport', lines: [['BRK-001', 30], ['GLV-09', 20]], held: [] },
+        { no: 'SO-24095', status: 'pending', wh: 'UTR', cust: 'Noordzee Logistiek', lines: [['VST-L', 12], ['PAL-EUR', 20]], held: [] },
+        { no: 'SO-24093', status: 'picking', wh: 'RTM', cust: 'Bakker Vervoer', lines: [['BRK-001', 10], ['FLT-310', 6], ['OIL-1540', 4]], held: [['BRK-001', 10], ['FLT-310', 6], ['OIL-1540', 4]] },
+        { no: 'SO-24088', status: 'dispatched', wh: 'RTM', cust: 'De Groot BV', lines: [['OIL-1540', 4]], held: [] },
+        { no: 'SO-24071', status: 'delivered', wh: 'RTM', cust: 'Van Dijk Transport', lines: [['PAL-EUR', 40]], held: [] }
+      ],
+      inbound: [
+        { no: 'INB-2412', status: 'receiving', wh: 'RTM', from: 'Euro Parts GmbH' },
+        { no: 'INB-2413', status: 'expected', wh: 'UTR', from: 'Pallet Pool NL' },
+        { no: 'INB-2414', status: 'expected', wh: 'RTM', from: 'Lubricants Direct' },
+        { no: 'INB-2411', status: 'received', wh: 'RTM', from: 'Euro Parts GmbH' }
+      ],
+      alerts: [
+        { id: 1, msg: 'WRP-500 is low in RTM-DC: 14 available, minimum 20', sev: 'warning', st: 'open', age: '26 h ago' },
+        { id: 2, msg: 'BAT-SC is low in RTM-DC: 5 available, minimum 10', sev: 'critical', st: 'open', age: '9 h ago' },
+        { id: 3, msg: 'Count 1: OIL-1540 at H-01-01 counted 16, expected 18 (-2)', sev: 'warning', st: 'open', age: '6 days ago' },
+        { id: 4, msg: 'Damaged pallet reported at dock door D-01, check before the next dispatch', sev: 'info', st: 'open', age: '6 h ago' },
+        { id: 5, msg: 'BRK-001 is low in UTR-XD: 7 available, minimum 10', sev: 'warning', st: 'acknowledged', age: '1 h ago' },
+        { id: 6, msg: 'TYR-315 is low in UTR-XD: 4 available, minimum 6', sev: 'warning', st: 'resolved', age: '5 days ago' }
+      ],
+      notes: { admin: [[1, 1], [2, 1], [4, 0]], supervisor: [[2, 1], [4, 1], [1, 0], [3, 0]], staff: [[2, 1], [4, 0]], driver: [[4, 1]] },
+      users: [
+        { n: 'Sanne de Vries', r: 'Admin' }, { n: 'Pieter Jansen', r: 'Supervisor' }, { n: 'Noor Bakker', r: 'Warehouse staff' },
+        { n: 'Lars Visser', r: 'Driver' }, { n: 'Femke Smit', r: 'Warehouse staff' }
+      ],
+      moves: [
+        { t: 'RECEIPT', txt: '22 × Hi-vis vest, size L to RTM-DC', age: '3 days ago' },
+        { t: 'TRANSFER', txt: '12 × Brake pad set to UTR-XD', age: '2 days ago' },
+        { t: 'DISPATCH', txt: '4 × Engine oil 15W-40 from RTM-DC', age: '5 h ago' }
+      ]
+    };
+  }
+
+  var S = { role: 'supervisor', signedIn: true, tab: 'home', stack: [], data: seed(), scanMode: 'Look up', scanned: null, wh: 'ALL', q: '', alertKind: 'stock', alertSt: 'open', sheet: null, dialog: null, hud: 0, loginErr: false };
+
+  /* ----- helpers ----- */
+  function ic(n, w, h) { return '<i class="ios-icon ios-icon--' + n + '"' + (w ? ' style="--w:' + w + 'px;--h:' + (h || w) + 'px"' : '') + '></i>'; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function item(sku) { return S.data.items.filter(function (i) { return i.sku === sku; })[0]; }
+  function avail(it, wh) { return it.st[wh][0] - it.st[wh][1]; }
+  function total(it, k) { return it.st.RTM[k] + it.st.UTR[k]; }
+  function can(a) {
+    var r = S.role;
+    return { editOrder: r !== 'staff', ack: r !== 'driver', users: r === 'admin', usersRead: r !== 'driver', inbound: r !== 'driver' }[a];
+  }
+  function openAlerts() { return S.data.alerts.filter(function (a) { return a.st === 'open'; }); }
+  function unread() { return (S.data.notes[S.role] || []).filter(function (n) { return n[1] === 0 || n[1] === 1 && false; }).length; }
+  // note tuple: [alertId, read(1)|unread(0)]
+  function unreadCount() { return (S.data.notes[S.role] || []).filter(function (n) { return n[1] === 0; }).length; }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function stTone(s) { return { pending: '', picking: 'blue', dispatched: 'orange', delivered: 'green', cancelled: 'red', expected: '', receiving: 'blue', received: 'green' }[s] || ''; }
+  function sevColor(s) { return { info: 'var(--ios-blue)', warning: 'var(--ios-orange)', critical: 'var(--ios-red)' }[s]; }
+
+  /* ----- pieces (kit markup) ----- */
+  function pill(text, tone) { return '<span class="pill' + (tone ? ' ' + tone : '') + '">' + esc(text) + '</span>'; }
+  function row(o) {
+    var a = o.act ? ' data-act="' + o.act + '"' + (o.arg != null ? ' data-arg="' + esc(o.arg) + '"' : '') : '';
+    var title = '<span class="ios-row__title"' + (o.tone ? ' data-tone="' + o.tone + '"' : '') + '>' + esc(o.title) + '</span>';
+    return (o.act ? '<a href="#" class="ios-row"' + a : '<div class="ios-row"') + (o.sub ? ' data-tall' : '') + '>' +
+      (o.tile ? '<span class="ios-row__icon" style="--bg:' + o.tile[1] + '">' + ic(o.tile[0]) + '</span>' : '') +
+      '<div class="ios-row__body">' +
+      (o.sub ? '<span class="axs-main">' + title + '<span class="axs-sub">' + esc(o.sub) + '</span></span>' : title) +
+      (o.badge != null ? '<span class="ios-badge" data-inline' + (o.gray ? ' data-tone="gray"' : '') + '>' + o.badge + '</span>' : '') +
+      (o.pill ? pill(o.pill, o.pillTone) : '') +
+      (o.detail ? '<span class="ios-row__detail">' + esc(o.detail) + '</span>' : '') +
+      (o.act && o.chev !== false ? ic('chevron-right') : '') +
+      '</div>' + (o.act ? '</a>' : '</div>');
+  }
+  function group(rows, head, foot) {
+    return '<section class="ios-list__section">' + (head ? '<h2 class="ios-list__header">' + esc(head) + '</h2>' : '') +
+      '<div class="ios-list__group">' + rows.join('') + '</div>' + (foot ? '<p class="ios-list__footer">' + esc(foot) + '</p>' : '') + '</section>';
+  }
+  function list(sections) { return '<div class="ios-list">' + [].concat(sections).join('') + '</div>'; }
+  function seg(opts, cur, act, label) {
+    return '<div class="ios-segmented" style="--n:' + opts.length + '" role="radiogroup" aria-label="' + label + '">' + opts.map(function (o) {
+      return '<label><input type="radio" name="seg-' + act + '"' + (o[0] === cur ? ' checked' : '') + ' data-act="' + act + '" data-arg="' + o[0] + '">' + o[1] + '</label>';
+    }).join('') + '</div>';
+  }
+  function chips(opts, cur, act, label, role) {
+    return '<div class="ios-chips" role="' + (role || 'radiogroup') + '" aria-label="' + label + '">' + opts.map(function (o) {
+      return '<label class="ios-chip"><input type="radio" name="chip-' + act + '"' + (o[0] === cur ? ' checked' : '') + ' data-act="' + act + '" data-arg="' + o[0] + '">' + o[1] + '</label>';
+    }).join('') + '</div>';
+  }
+  function empty(icon, h, p) { return '<div class="ios-empty">' + ic(icon) + '<h2>' + h + '</h2><p>' + p + '</p></div>'; }
+  function barBtn(o) {
+    return '<button class="ios-barbutton"' + (o.prominent ? ' data-variant="prominent"' : '') + (o.act ? ' data-act="' + o.act + '"' : '') + (o.arg != null ? ' data-arg="' + esc(o.arg) + '"' : '') +
+      (o.label ? ' aria-label="' + o.label + '"' : '') + (o.ring ? ' style="--ring:var(--ios-grouped-background)"' : '') + '>' + (o.icon ? ic(o.icon) : esc(o.text)) + '</button>';
+  }
+
+  /* ----- screens: return {title, large, lead, trail, body}; without large the title is shown inline ----- */
+  function screenHome() {
+    var r = ROLES[S.role], n = unreadCount(), open = openAlerts();
+    var latest = open.slice(0, 2).map(function (a) { return row({ tile: ['flag', sevColor(a.sev)], title: a.msg, sub: cap(a.sev) + ' · ' + a.age, act: 'tab', arg: 'alerts', chev: false }); });
+    var bell = barBtn({ icon: 'bell', act: 'tab', arg: 'alerts', label: 'Notifications', ring: !!n });
+    return {
+      title: 'Home', large: 'Hello, ' + r.name,
+      trail: n ? '<span class="ios-badged">' + bell + '<span class="ios-badge" data-dot style="--ring:var(--ios-grouped-background)"></span></span>' : bell,
+      body:
+        '<div class="pad">' + pill(r.label, 'blue') + '</div>' +
+        list(group([
+          row({ tile: ['bell', 'var(--ios-red)'], title: 'Unread notifications', badge: n, act: 'tab', arg: 'alerts' }),
+          row({ tile: ['flag', 'var(--ios-blue)'], title: 'Open alerts', badge: open.length, gray: true, act: 'tab', arg: 'alerts' })
+        ])) +
+        '<div class="pad stack">' +
+        '<button class="ios-button" data-variant="filled" data-size="lg" data-block data-act="tab" data-arg="scan">' + ic('camera') + 'Scan item or location</button>' +
+        '<button class="ios-button" data-variant="gray" data-size="lg" data-block data-act="sheet" data-arg="move">Record movement</button>' +
+        '<button class="ios-button" data-variant="gray" data-size="lg" data-block data-act="tab" data-arg="stock">Check stock</button></div>' +
+        list(group(latest.length ? latest : [row({ title: 'No open alerts', sub: 'Everything is in order.' })], 'Latest open alerts'))
+    };
+  }
+
+  function screenScan() {
+    var modes = ['Look up', 'Receive', 'Dispatch', 'Transfer', 'Count'].map(function (m) { return [m, m]; });
+    var samples = [['BRK-001', 'Brakes'], ['FLT-310', 'Filter'], ['OIL-1540', 'Oil'], ['XXX-000', 'Unknown']];
+    var res = '';
+    if (S.scanned) {
+      var it = item(S.scanned);
+      if (!it) res = empty('search-x', 'Unknown code', 'No item matches ' + esc(S.scanned) + '. Check the label and try again.');
+      else res = list(group([row({ title: it.name, sub: it.sku, pill: S.scanMode })].concat(['RTM', 'UTR'].map(function (w) {
+        return row({ title: WH[w], sub: it.st[w][0] + ' on hand, ' + it.st[w][1] + ' reserved', detail: avail(it, w) + ' free' });
+      })), 'Result')) + '<div class="pad"><button class="ios-button" data-variant="filled" data-size="lg" data-block data-act="sheet" data-arg="move" data-sku="' + it.sku + '">Record movement</button></div>';
+    }
+    return {
+      title: 'Scan', large: 'Scan',
+      trail: barBtn({ icon: 'flashlight', label: 'Torch' }),
+      body: chips(modes, S.scanMode, 'mode', 'Action') +
+        '<div class="camera" role="img" aria-label="Simulated camera view"><div class="reticle"></div><span class="hint">Simulated camera. Tap a sample code below.</span></div>' +
+        chips(samples, S.scanned, 'scan', 'Sample codes', 'group') + res
+    };
+  }
+
+  function screenStock() {
+    return {
+      title: 'Stock', large: 'Stock',
+      trail: barBtn({ icon: 'plus', act: 'sheet', arg: 'move', label: 'Record movement' }),
+      body: '<div class="pad stack">' +
+        '<label class="ios-search" data-variant="filled">' + ic('search') + '<input id="q" type="search" placeholder="Search name or code" aria-label="Search stock" value="' + esc(S.q) + '"></label>' +
+        seg([['ALL', 'All'], ['RTM', 'Rotterdam'], ['UTR', 'Utrecht']], S.wh, 'wh', 'Warehouse') + '</div>' +
+        '<div id="stock-list">' + stockList() + '</div>'
+    };
+  }
+  function stockList() {
+    var q = S.q.trim().toLowerCase();
+    var items = S.data.items.filter(function (i) { return !q || i.sku.toLowerCase().indexOf(q) > -1 || i.name.toLowerCase().indexOf(q) > -1; });
+    var rows = items.map(function (it) {
+      var oh = S.wh === 'ALL' ? total(it, 0) : it.st[S.wh][0], rs = S.wh === 'ALL' ? total(it, 1) : it.st[S.wh][1];
+      return row({ title: it.name, sub: it.sku + ' · ' + oh + ' on hand · ' + rs + ' reserved', detail: String(oh - rs), pill: oh - rs < it.min / (S.wh === 'ALL' ? 1 : 2) && oh > 0 ? 'Low' : '', pillTone: 'orange' });
+    });
+    return rows.length ? list(group(rows, 'Items', 'The figure on the right is available stock: on hand minus reserved.')) : empty('search-x', 'No matches', 'Try another name or code.');
+  }
+
+  function alertCard(a) {
+    var acts = '';
+    if (can('ack')) {
+      if (a.st === 'open') acts = '<button class="ios-button" data-variant="tinted" data-act="ack" data-arg="' + a.id + '">Acknowledge</button>';
+      else if (a.st === 'acknowledged') acts = '<button class="ios-button" data-variant="tinted" data-act="resolve" data-arg="' + a.id + '">Resolve</button>';
+    }
+    return '<section class="ios-list__section"><div class="ios-list__group alert-card" style="--sev:' + sevColor(a.sev) + '">' +
+      '<div class="ios-row" data-tall><div class="ios-row__body"><span class="axs-main">' + pill(cap(a.sev), a.sev === 'critical' ? 'red' : a.sev === 'warning' ? 'orange' : 'blue') +
+      '<span class="ios-row__title">' + esc(a.msg) + '</span><span class="axs-sub">' + a.age + '</span></span></div></div>' +
+      (acts ? '<div class="ios-row"><div class="ios-row__body">' + acts + '</div></div>' : '') + '</div></section>';
+  }
+  function screenAlerts() {
+    var kindSeg = '<div class="pad">' + seg([['stock', 'Stock alerts'], ['notes', 'My notifications']], S.alertKind, 'kind', 'Kind') + '</div>';
+    var body;
+    if (S.alertKind === 'stock') {
+      var shown = S.data.alerts.filter(function (a) { return a.st === S.alertSt; });
+      body = chips([['open', 'Open'], ['acknowledged', 'Acknowledged'], ['resolved', 'Resolved']], S.alertSt, 'ast', 'Status') +
+        (shown.length ? list(shown.map(alertCard)) : empty('circle-check', 'Nothing here', 'Alerts in this state will show up here.'));
+    } else {
+      var notes = S.data.notes[S.role] || [];
+      body = notes.length ? list(group(notes.map(function (n, idx) {
+        var a = S.data.alerts.filter(function (x) { return x.id === n[0]; })[0];
+        return row({ title: a.msg, sub: a.age + (n[1] === 0 ? ' · Tap to mark as read' : ''), act: 'read', arg: idx, chev: false, tile: ['bell', n[1] === 0 ? 'var(--ios-red)' : 'var(--ios-gray)'] });
+      }))) : empty('bell', 'No notifications', 'New alerts for you will show up here.');
+    }
+    return { title: 'Alerts', large: 'Alerts', body: kindSeg + body };
+  }
+
+  function screenMore() {
+    var r = ROLES[S.role];
+    var admin = [];
+    if (can('usersRead')) admin.push(row({ tile: ['user', 'var(--ios-indigo)'], title: 'Users', act: 'push', arg: 'users' }));
+    return {
+      title: 'More', large: 'More',
+      body: list([
+        '<section class="ios-list__section"><div class="ios-list__group"><div class="ios-row" data-tall>' +
+        '<span class="ios-avatar" style="--size:44px;--bg:linear-gradient(160deg,#3D8BFF,#0A4FC4)" role="img" aria-label="' + r.name + '">' + r.name.charAt(0) + '</span>' +
+        '<div class="ios-row__body"><span class="axs-main"><span class="ios-row__title">' + r.name + '</span><span class="axs-sub">' + r.mail + '</span></span>' + pill(r.label, 'blue') + '</div></div></div></section>',
+        group([
+          row({ tile: ['grid', 'var(--ios-blue)'], title: 'Items', act: 'push', arg: 'items' }),
+          row({ tile: ['pin', 'var(--ios-indigo)'], title: 'Warehouses', act: 'push', arg: 'warehouses' })
+        ], 'Catalog'),
+        group([].concat(can('inbound') ? [row({ tile: ['inbox', 'var(--ios-green)'], title: 'Inbound shipments', act: 'push', arg: 'inbound' })] : [],
+          [row({ tile: ['arrow-up', 'var(--ios-red)'], title: 'Outbound orders', act: 'push', arg: 'orders' }), row({ tile: ['timer', 'var(--ios-gray)'], title: 'Movement history', act: 'push', arg: 'moves' })]), 'Operations'),
+        admin.length ? group(admin, 'Administration') : '',
+        group([row({ title: 'Sign out', tone: 'destructive', act: 'dialog', arg: 'signout', chev: false })])
+      ])
+    };
+  }
+
+  function screenPush(p) {
+    var back = barBtn({ icon: 'chevron-left', act: 'back', label: 'Back' });
+    if (p === 'orders') return { title: 'Outbound orders', lead: back, body: list(group(S.data.orders.map(function (o) { return row({ title: o.no, sub: o.cust + ' · ' + WH[o.wh].split(' ')[0], pill: cap(o.status), pillTone: stTone(o.status), act: 'push', arg: 'order:' + o.no }); }))) };
+    if (p.indexOf('order:') === 0) return screenOrder(p.slice(6), back);
+    if (p === 'items') return { title: 'Items', lead: back, body: list(group(S.data.items.map(function (i) { return row({ title: i.name, sub: i.sku }); }))) };
+    if (p === 'warehouses') return { title: 'Warehouses', lead: back, body: list(group([row({ title: 'Rotterdam', sub: 'RTM-DC', pill: 'Active', pillTone: 'green' }), row({ title: 'Utrecht', sub: 'UTR-XD', pill: 'Active', pillTone: 'green' })])) };
+    if (p === 'inbound') return { title: 'Inbound shipments', lead: back, body: list(group(S.data.inbound.map(function (o) { return row({ title: o.no, sub: o.from + ' · ' + WH[o.wh].split(' ')[0], pill: cap(o.status), pillTone: stTone(o.status) }); }))) };
+    if (p === 'moves') return { title: 'Movement history', lead: back, body: list(group(S.data.moves.map(function (m) { return row({ title: m.txt, sub: m.age, pill: cap(m.t.toLowerCase()) }); }))) };
+    if (p === 'users') return { title: 'Users', lead: back, trail: can('users') ? barBtn({ icon: 'plus', act: 'hud', arg: 'Add user is not part of the preview', label: 'Add user' }) : '', body: list(group(S.data.users.map(function (u) { return row({ title: u.n, sub: u.r }); }), null, can('users') ? '' : 'Read only for your role.')) };
+    return { title: '', body: '' };
+  }
+
+  function screenOrder(no, back) {
+    var o = S.data.orders.filter(function (x) { return x.no === no; })[0];
+    var edit = can('editOrder') && (o.status === 'pending' || o.status === 'picking');
+    var lines = o.lines.map(function (l) { var it = item(l[0]); return row({ title: it.name, sub: l[0], detail: '× ' + l[1] }); });
+    var held = o.held.map(function (h) { var it = item(h[0]); return row({ title: it.name, sub: h[0] + ' at ' + WH[o.wh].split(' ')[0], detail: String(h[1]) + ' held' }); });
+    return {
+      title: o.no, lead: back, trail: edit ? barBtn({ text: 'Edit', act: 'sheet', arg: 'status:' + o.no }) : '',
+      body: list([
+        group([row({ title: 'Status', pill: cap(o.status), pillTone: stTone(o.status) }), row({ title: 'Customer', detail: o.cust }), row({ title: 'Warehouse', detail: WH[o.wh].split(' ')[0] })]),
+        group(lines, 'Lines'),
+        held.length ? group(held, 'Stock reservations', 'Quantities held for this order. They count as reserved in Stock.') : ''
+      ])
+    };
+  }
+
+  /* ----- sheets and alerts: the content of the two kit layers ----- */
+  function sheet(label, title, saveAct, saveLabel, body) {
+    return '<a class="ios-layer__scrim" href="#_" aria-label="Dismiss" data-act="close-scrim"></a>' +
+      '<div class="ios-sheet" data-detent="medium" role="dialog" aria-modal="true" aria-label="' + label + '"><span class="ios-sheet__grabber"></span>' +
+      '<div class="ios-sheet__toolbar"><div class="ios-sheet__leading"><a class="ios-barbutton" href="#_" role="button" aria-label="Cancel" data-act="close">' + ic('xmark') + '</a></div>' +
+      '<h2 class="ios-sheet__title">' + title + '</h2>' +
+      '<div class="ios-sheet__trailing">' + barBtn({ icon: 'checkmark', prominent: true, act: saveAct, label: saveLabel }) + '</div></div>' +
+      '<div class="ios-sheet__body"><div class="axs-col">' + body + '</div></div></div>';
+  }
+  function fieldRow(id, label, control) { return '<div class="ios-field-row"><label for="' + id + '">' + label + '</label>' + control + '</div>'; }
+  function sheetMove() {
+    var m = S.sheet;
+    var itemsOpt = S.data.items.map(function (i) { return '<option value="' + i.sku + '"' + (m.sku === i.sku ? ' selected' : '') + '>' + esc(i.name) + '</option>'; }).join('');
+    var whOpt = function (cur) { return Object.keys(WH).map(function (w) { return '<option value="' + w + '"' + (cur === w ? ' selected' : '') + '>' + WH[w] + '</option>'; }).join(''); };
+    var sel = function (id, opts) { return '<select class="ios-field" data-variant="plain" id="' + id + '">' + opts + '</select>'; };
+    return sheet('Record movement', 'Record movement', 'save-move', 'Save',
+      '<div class="pad">' + seg([['Receive', 'Receive'], ['Dispatch', 'Dispatch'], ['Transfer', 'Transfer']], m.type, 'mtype', 'Movement type') + '</div>' +
+      '<div class="ios-list"><section class="ios-list__section"><div class="ios-list__group">' +
+      fieldRow('m-item', 'Item', sel('m-item', itemsOpt)) +
+      fieldRow('m-wh', m.type === 'Transfer' ? 'From' : 'Warehouse', sel('m-wh', whOpt(m.wh))) +
+      (m.type === 'Transfer' ? fieldRow('m-to', 'To', sel('m-to', whOpt(m.to))) : '') +
+      fieldRow('m-qty', 'Quantity', '<input class="ios-field" data-variant="plain" id="m-qty" inputmode="numeric" value="' + esc(m.qty) + '"' + (m.err ? ' aria-describedby="m-err"' : '') + '>') +
+      '</div>' + (m.err ? '<p class="ios-field-error" id="m-err" role="alert">' + esc(m.err) + '</p>' : '') + '</section></div>');
+  }
+  function sheetStatus() {
+    var m = S.sheet, o = S.data.orders.filter(function (x) { return x.no === m.no; })[0];
+    var opts = [['pending', 'Pending'], ['picking', 'Picking'], ['cancelled', 'Cancelled']];
+    return sheet('Edit ' + o.no, o.no, 'save-status', 'Save changes',
+      list(group(opts.map(function (s) {
+        return '<label class="ios-row"><input type="radio" name="order-status"' + (m.status === s[0] ? ' checked' : '') + ' data-act="pick-status" data-arg="' + s[0] + '">' +
+          '<div class="ios-row__body"><span class="ios-row__title">' + s[1] + '</span>' + '<i class="ios-row__check ios-icon ios-icon--checkmark" style="--w:17px;--h:16px"></i></div></label>';
+      }), 'Status', 'Choosing Picking holds the stock for this order.')));
+  }
+  function dialog() {
+    var d = S.dialog;
+    return '<a class="ios-layer__scrim" href="#_" aria-label="Dismiss" tabindex="-1" aria-hidden="true"></a>' +
+      '<div class="ios-alert" role="alertdialog" aria-modal="true" aria-labelledby="dt"><div class="ios-alert__text"><h2 class="ios-alert__title" id="dt">' + esc(d.title) + '</h2>' +
+      '<p class="ios-alert__message">' + esc(d.msg) + '</p></div>' +
+      (d.confirm ? '<div class="ios-alert__actions" data-layout="side"><a class="ios-alert__action" data-role="cancel" href="#_" role="button" data-act="close-dialog">Cancel</a>' +
+        '<a class="ios-alert__action" data-preferred data-destructive href="#_" role="button" data-act="' + d.confirm + '">' + esc(d.confirmLabel) + '</a></div>'
+        : '<div class="ios-alert__actions"><a class="ios-alert__action" data-preferred href="#_" role="button" data-act="close-dialog">OK</a></div>') + '</div>';
+  }
+
+  /* ----- shell ----- */
+  var MARK = '<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5zM3 7.5l9 4.5 9-4.5M12 12v9"/></svg>';
+  function statusBar() {
+    return '<div class="ios-island"></div><div class="ios-statusbar"><div class="ios-statusbar__row"><span class="ios-statusbar__time">9:41</span><span class="ios-statusbar__island-gap"></span>' +
+      '<span class="ios-statusbar__icons">' + ic('cellular') + ic('wifi') + '<span class="ios-battery" style="--level:100"><i></i></span></span></div></div>';
+  }
+  function navBar(sc) {
+    return '<header class="ios-navbar" id="topbar"><div class="ios-navbar__bar"><div class="ios-navbar__leading">' + (sc.lead || '') + '</div>' +
+      (sc.large ? '' : '<h1 class="ios-navbar__inline-title">' + esc(sc.title) + '</h1>') +
+      '<div class="ios-navbar__trailing">' + (sc.trail || '') + '</div></div>' +
+      (sc.large ? '<h1 class="ios-navbar__large-title">' + esc(sc.large) + '</h1>' : '') + '</header>';
+  }
+  function loginView() {
+    return '<div class="axs-scroll axs-col"><div class="brand"><span class="mark">' + MARK + '</span><h2>AXS Inventory</h2><p>Sign in to check stock and record movements.</p></div>' +
+      '<form class="pad stack" id="login-form" novalidate><div class="ios-field-group">' +
+      '<input class="ios-field" id="email" type="email" required autocomplete="username" placeholder="Email" aria-label="Email" value="supervisor@axs.demo"' + (S.loginErr ? ' aria-invalid="true" aria-describedby="email-err"' : '') + '>' +
+      (S.loginErr ? '<p class="ios-field-error" id="email-err" role="alert">Enter a valid email address.</p>' : '') + '</div>' +
+      '<div class="ios-field-group"><input class="ios-field" id="pw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" value="demo-password">' +
+      '<p class="ios-field-help">Any password works in this preview.</p></div>' +
+      '<button type="submit" class="ios-button" data-variant="filled" data-size="lg" data-block>Sign in</button></form></div>';
+  }
+  var TABS = [['home', 'Home', 'home'], ['scan', 'Scan', 'camera'], ['stock', 'Stock', 'library'], ['alerts', 'Alerts', 'bell'], ['more', 'More', 'ellipsis']];
+  function tabBar() {
+    return '<nav class="ios-tabbar" role="tablist" aria-label="Sections"><div class="ios-tabbar__bar" style="--tabs:' + TABS.length + '">' + TABS.map(function (t) {
+      var on = S.tab === t[0];
+      var b = t[0] === 'alerts' && openAlerts().length ? '<span class="ios-badge" data-size="sm">' + openAlerts().length + '</span>' : '';
+      return '<label class="ios-tab"><input type="radio" name="tabs" role="tab" aria-selected="' + on + '" aria-label="' + t[1] + '"' + (on ? ' checked' : '') + ' data-act="tab" data-arg="' + t[0] + '">' + ic(t[2]) + '<span>' + t[1] + '</span>' + b + '</label>';
+    }).join('') + '</div></nav>';
+  }
+
+  /* The two kit layers and the home indicator stay in place; everything before them is re-rendered.
+     Kit layers open with :target, so the open one is mirrored into the URL fragment. */
+  root.innerHTML = '<div id="axs-sheet" class="ios-layer"></div><div id="axs-alert" class="ios-layer ios-alert-layer"></div><div class="ios-home-indicator"></div>';
+  var sheetLayer = root.children[0], alertLayer = root.children[1], homeBar = root.children[2];
+  function setLayer(layer, html) {
+    clearTimeout(layer._t);
+    if (html != null) { layer.innerHTML = html; layer.inert = false; }
+    else if (layer.firstChild) { layer.inert = true; layer._t = setTimeout(function () { layer.innerHTML = ''; }, 400); }
+  }
+  function syncTarget() {
+    var want = S.dialog ? 'axs-alert' : S.sheet && S.signedIn ? 'axs-sheet' : '';
+    var cur = location.hash.slice(1), open = cur === 'axs-alert' || cur === 'axs-sheet' ? cur : '';
+    if (want === open && (!want || document.getElementById(want).matches(':target'))) return;
+    var x = window.pageXOffset, y = window.pageYOffset;
+    try { location.replace(String(location.href).split('#')[0] + '#' + (want || '_')); } catch (err) { /* fragment navigation unavailable */ }
+    window.scrollTo(x, y); root.scrollTop = 0; root.scrollLeft = 0;
+  }
+  function syncHud() {
+    var cur = root.querySelector('.ios-hud'), text = S.hudText || 'Saved', key = S.hud + ':' + text;
+    if (cur && S.hud && cur.getAttribute('data-key') === key) return;
+    if (cur) cur.remove();
+    if (S.hud) homeBar.insertAdjacentHTML('beforebegin', '<div class="ios-hud" data-variant="pill" role="status" data-key="' + esc(key) + '">' + ic('circle-check') + esc(text) + '</div>');
+  }
+
+  function render() {
+    var old = root.querySelector('.axs-scroll'), keepScroll = old ? old.scrollTop : 0;
+    var html = statusBar();
+    if (!S.signedIn) {
+      html += loginView();
+    } else {
+      var top = S.stack.length ? S.stack[S.stack.length - 1] : null;
+      var sc = top ? screenPush(top) : ({ home: screenHome, scan: screenScan, stock: screenStock, alerts: screenAlerts, more: screenMore })[S.tab]();
+      html += navBar(sc) + '<div class="axs-scroll axs-col" id="scroll">' + sc.body + '</div>' + tabBar();
+    }
+    while (root.firstChild !== sheetLayer) root.removeChild(root.firstChild);
+    sheetLayer.insertAdjacentHTML('beforebegin', html);
+    setLayer(sheetLayer, S.signedIn && S.sheet ? (S.sheet.kind === 'move' ? sheetMove() : sheetStatus()) : null);
+    setLayer(alertLayer, S.dialog ? dialog() : null);
+    syncTarget();
+    syncHud();
+    var sc2 = document.getElementById('scroll');
+    if (sc2 && S.signedIn) { sc2.scrollTop = S.keepNext ? keepScroll : 0; S.keepNext = false; }
+    var q = document.getElementById('q');
+    if (q && S.focusQ) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); S.focusQ = false; }
+    document.getElementById('status').textContent = S.signedIn ? 'Signed in as ' + ROLES[S.role].label + '. Your changes stay when you switch role.' : 'Signed out.';
+    document.getElementById('dot').setAttribute('data-on', String(S.signedIn));
+    document.querySelectorAll('.role').forEach(function (b) { b.setAttribute('aria-pressed', String(S.signedIn && b.getAttribute('data-role') === S.role)); });
+  }
+  function keep() { S.keepNext = true; }
+  function flashHud(t) { S.hud++; S.hudText = t; var id = S.hud; setTimeout(function () { if (S.hud === id) { S.hud = 0; var h = root.querySelector('.ios-hud'); if (h) h.remove(); } }, 1900); }
+
+  /* ----- actions ----- */
+  function reserveOrder(o) {
+    for (var i = 0; i < o.lines.length; i++) {
+      var it = item(o.lines[i][0]), need = o.lines[i][1], a = avail(it, o.wh);
+      if (a < need) return it.sku + ' needs ' + need + ' but only ' + a + ' is available in ' + WH[o.wh].split(' ')[0] + '.';
+    }
+    o.lines.forEach(function (l) { item(l[0]).st[o.wh][1] += l[1]; o.held.push([l[0], l[1]]); });
+    return null;
+  }
+  function saveMove() {
+    var m = S.sheet, qty = Number(String(m.qty).replace(',', '.')), it = item(m.sku);
+    if (!(qty > 0) || qty !== Math.floor(qty)) { m.err = 'Quantity must be a whole number above 0.'; return false; }
+    if (m.type === 'Receive') it.st[m.wh][0] += qty;
+    else if (m.type === 'Dispatch') { if (avail(it, m.wh) < qty) { m.err = it.sku + ' needs ' + qty + ' but only ' + avail(it, m.wh) + ' is available.'; return false; } it.st[m.wh][0] -= qty; }
+    else { if (m.wh === m.to) { m.err = 'Choose a different warehouse to transfer to.'; return false; } if (avail(it, m.wh) < qty) { m.err = it.sku + ' needs ' + qty + ' but only ' + avail(it, m.wh) + ' is available.'; return false; } it.st[m.wh][0] -= qty; it.st[m.to][0] += qty; }
+    S.data.moves.unshift({ t: m.type === 'Receive' ? 'RECEIPT' : m.type.toUpperCase(), txt: qty + ' × ' + it.name + (m.type === 'Transfer' ? ' to ' + m.to : m.type === 'Dispatch' ? ' from ' + m.wh : ' to ' + m.wh), age: 'just now' });
+    return true;
+  }
+  function readSheetFields() {
+    if (!S.sheet || S.sheet.kind !== 'move') return;
+    var g = function (id) { var e = document.getElementById(id); return e ? e.value : null; };
+    var m = S.sheet; m.sku = g('m-item') || m.sku; m.wh = g('m-wh') || m.wh; if (g('m-to')) m.to = g('m-to'); if (g('m-qty') != null) m.qty = g('m-qty');
+  }
+
+  var ACT = {
+    tab: function (a) { S.tab = a; S.stack = []; S.q = S.tab === 'stock' ? S.q : S.q; },
+    push: function (a) { S.stack.push(a); },
+    back: function () { S.stack.pop(); },
+    mode: function (a) { S.scanMode = a; keep(); },
+    scan: function (a) { S.scanned = a; keep(); },
+    wh: function (a) { S.wh = a; keep(); },
+    kind: function (a) { S.alertKind = a; },
+    ast: function (a) { S.alertSt = a; keep(); },
+    ack: function (a) { S.data.alerts.filter(function (x) { return x.id == a; })[0].st = 'acknowledged'; keep(); },
+    resolve: function (a) { S.data.alerts.filter(function (x) { return x.id == a; })[0].st = 'resolved'; keep(); },
+    read: function (a) { S.data.notes[S.role][a][1] = 1; keep(); },
+    hud: function (a) { flashHud(a); keep(); },
+    dialog: function (a) { S.dialog = a === 'signout' ? { title: 'Sign out?', msg: 'You will need to sign in again to record movements.', confirm: 'do-signout', confirmLabel: 'Sign out' } : null; keep(); },
+    'close-dialog': function () { S.dialog = null; keep(); },
+    'do-signout': function () { S.dialog = null; S.signedIn = false; },
+    sheet: function (a, el) {
+      if (a === 'move') S.sheet = { kind: 'move', type: 'Receive', sku: el.getAttribute('data-sku') || 'BRK-001', wh: 'RTM', to: 'UTR', qty: '5', err: '' };
+      else S.sheet = { kind: 'status', no: a.split(':')[1], status: S.data.orders.filter(function (o) { return o.no === a.split(':')[1]; })[0].status };
+      keep();
+    },
+    close: function () { S.sheet = null; keep(); },
+    'close-scrim': function (a, el, e) { if (e.target === el) { S.sheet = null; keep(); } else return 'skip'; },
+    mtype: function (a) { readSheetFields(); S.sheet.type = a; S.sheet.err = ''; keep(); },
+    'save-move': function () { readSheetFields(); if (saveMove()) { S.sheet = null; flashHud('Saved'); } keep(); },
+    'pick-status': function (a) { S.sheet.status = a; keep(); },
+    'save-status': function () {
+      var m = S.sheet, o = S.data.orders.filter(function (x) { return x.no === m.no; })[0];
+      if (m.status === o.status) { S.sheet = null; keep(); return; }
+      if (m.status === 'picking' && o.status === 'pending') {
+        var err = reserveOrder(o);
+        if (err) { S.sheet = null; S.dialog = { title: 'Not enough stock', msg: err }; keep(); return; }
+        o.status = 'picking';
+      } else if (m.status === 'cancelled' || m.status === 'pending') {
+        o.held.forEach(function (h) { item(h[0]).st[o.wh][1] -= h[1]; }); o.held = []; o.status = m.status;
+      }
+      S.sheet = null; flashHud('Saved'); keep();
+    }
+  };
+
+  /* Kit rows, sheet and alert actions are links; the app drives them, so their own navigation is switched off. */
+  root.addEventListener('click', function (e) { if (e.target.closest('a[href^="#"]')) e.preventDefault(); });
+  root.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-act]'); if (!el || !root.contains(el)) return;
+    var fn = ACT[el.getAttribute('data-act')]; if (!fn) return;
+    if (el.getAttribute('data-act') === 'save-move' || el.getAttribute('data-act') === 'mtype') readSheetFields();
+    if (fn(el.getAttribute('data-arg'), el, e) === 'skip') return;
+    render();
+  });
+  root.addEventListener('input', function (e) {
+    if (e.target.id === 'q') { S.q = e.target.value; document.getElementById('stock-list').innerHTML = stockList(); }
+  });
+  root.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = document.getElementById('email').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { S.loginErr = true; render(); return; }
+    S.loginErr = false;
+    var role = Object.keys(ROLES).filter(function (k) { return ROLES[k].mail === v.toLowerCase(); })[0];
+    S.role = role || S.role; S.signedIn = true; S.tab = 'home'; S.stack = []; render();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && (S.sheet || S.dialog)) { S.sheet = null; S.dialog = null; keep(); render(); }
+  });
+  document.querySelectorAll('.role').forEach(function (b) {
+    b.addEventListener('click', function () { S.role = b.getAttribute('data-role'); S.signedIn = true; S.tab = 'home'; S.stack = []; S.sheet = null; S.dialog = null; render(); });
+  });
+  document.getElementById('show-login').addEventListener('click', function () { S.signedIn = false; S.sheet = null; S.dialog = null; render(); });
+  document.getElementById('reset').addEventListener('click', function () {
+    var r = S.role, si = S.signedIn; S = { role: r, signedIn: si, tab: 'home', stack: [], data: seed(), scanMode: 'Look up', scanned: null, wh: 'ALL', q: '', alertKind: 'stock', alertSt: 'open', sheet: null, dialog: null, hud: 0, loginErr: false }; flashHud('Sample data restored'); render();
+  });
+  root.addEventListener('focusin', function (e) { if (e.target.id === 'q') S.focusQ = false; });
+
+  /* Dark mode: the kit switches on the "dark" class of .ios-surface. Follow the system setting,
+     or a data-theme attribute on <html> when one is set. */
+  var mq = window.matchMedia('(prefers-color-scheme: dark)');
+  function applyTheme() { var t = document.documentElement.getAttribute('data-theme'); root.classList.toggle('dark', t ? t === 'dark' : mq.matches); }
+  if (mq.addEventListener) mq.addEventListener('change', applyTheme); else if (mq.addListener) mq.addListener(applyTheme);
+  new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  applyTheme();
+
+  render();
+})();
+</script>
+</body>
+</html>

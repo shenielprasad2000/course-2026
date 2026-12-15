@@ -1,0 +1,12 @@
+{
+    "files.autoSave": "afterDelay",
+    "editor.formatOnSave": true,
+    "files.autoSaveWhenNoErrors": true,
+    "files.autoSaveWorkspaceFilesOnly": true,
+    "editor.codeActions.triggerOnFocusChange": true,
+    "notebook.formatOnSave.enabled": true,
+    "eslint.workingDirectories": [
+        "./AwesomeProject",
+        "./MyTextApp"
+    ]
+}
