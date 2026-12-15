@@ -5,6 +5,7 @@
     "files.autoSaveWorkspaceFilesOnly": true,
     "editor.codeActions.triggerOnFocusChange": true,
     "notebook.formatOnSave.enabled": true,
+    "javascript.validate.enable": false,
     "eslint.workingDirectories": [
         "./AwesomeProject",
         "./MyTextApp"

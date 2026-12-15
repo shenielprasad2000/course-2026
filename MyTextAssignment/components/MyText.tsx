@@ -1,33 +1,38 @@
-import { Linking, Platform, Text } from 'react-native';
+import { useState } from 'react';
+import { Text } from 'react-native';
+import YouTubePlayer from './YouTubePlayer';
 import styles from './MyText.styles';
 
 type MyTextProps = {
   name: string;
 };
 
-const WEB_URL = 'https://www.google.com';
-
-// Chrome has its own URL scheme, and it differs per platform
-const CHROME_URL =
-  Platform.OS === 'ios'
-    ? 'googlechromes://www.google.com'
-    : `googlechrome://navigate?url=${WEB_URL}`;
+// Michael Jackson songs, played in this order.
+// Each ID is the part after "v=" in a YouTube link
+const VIDEO_IDS = [
+  'Zi_XLOBDo_Y', // Billie Jean
+  'oRdxUFDoQe0', // Beat It
+  'sOnqjkJTMaA', // Thriller
+  'h_D3VFfhvs4', // Smooth Criminal
+  'yURRmWtbTbo', // Don't Stop 'Til You Get Enough
+  'LJ7qXHjxj_0', // Give In To Me
+];
 
 function MyText({ name }: MyTextProps) {
-  // Event handler: runs every time the text is pressed
-  const handlePress = async () => {
-    try {
-      await Linking.openURL(CHROME_URL);
-    } catch {
-      // Chrome is not installed: use the default browser instead
-      await Linking.openURL(WEB_URL);
-    }
+  const [isVideoVisible, setIsVideoVisible] = useState(false);
+
+  // Event handler: shows the video, or hides it when pressed again
+  const handlePress = () => {
+    setIsVideoVisible(visible => !visible);
   };
 
   return (
-    <Text style={styles.text} onPress={handlePress}>
-      Hello, {name}
-    </Text>
+    <>
+      <Text style={styles.text} onPress={handlePress}>
+        Hello, {name}
+      </Text>
+      {isVideoVisible && <YouTubePlayer videoIds={VIDEO_IDS} />}
+    </>
   );
 }
 
